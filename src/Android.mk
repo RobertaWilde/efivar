@@ -44,6 +44,7 @@ LIBEFIVAR_SOURCES := \
 	guid.c \
 	guids.S \
 	lib.c \
+	protect.c \
 	vars.c
 
 LIBEFISEC_SOURCES := \

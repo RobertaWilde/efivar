@@ -37,7 +37,8 @@ MAN3TARGETS = efi_append_variable.3 \
 	     efi_variable_get_data.3 \
 	     efi_variable_get_attributes.3 \
 	     efi_variable_set_attributes.3 \
-	     efi_variable_realize.3
+	     efi_variable_realize.3 \
+	     efi_variable_write_protect.3
 
 all : $(MAN1TARGETS) $(MAN3TARGETS)
 

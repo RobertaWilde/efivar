@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "efivar.h"
+#include "protect.h"
 
 static int default_probe(void)
 {
@@ -39,7 +40,8 @@ _efi_set_variable(efi_guid_t guid, const char *name, const uint8_t *data,
 		errno = ENOSYS;
 		return -1;
 	}
-	rc = ops->set_variable(guid, name, data, data_size, attributes, 0600);
+	rc = efi_protect_set_variable(guid, name, data, data_size,
+				     attributes, 0600, NULL, NULL);
 	if (rc < 0)
 		efi_error("ops->set_variable() failed");
 	return rc;
@@ -56,7 +58,8 @@ _efi_set_variable_variadic(efi_guid_t guid, const char *name, const uint8_t *dat
 		errno = ENOSYS;
 		return -1;
 	}
-	rc = ops->set_variable(guid, name, data, data_size, attributes, 0600);
+	rc = efi_protect_set_variable(guid, name, data, data_size,
+				     attributes, 0600, NULL, NULL);
 	if (rc < 0)
 		efi_error("ops->set_variable() failed");
 	return rc;
@@ -73,7 +76,8 @@ _efi_set_variable_mode(efi_guid_t guid, const char *name, const uint8_t *data,
 		errno = ENOSYS;
 		return -1;
 	}
-	rc = ops->set_variable(guid, name, data, data_size, attributes, mode);
+	rc = efi_protect_set_variable(guid, name, data, data_size,
+				     attributes, mode, NULL, NULL);
 	if (rc < 0)
 		efi_error("ops->set_variable() failed");
 	else
@@ -91,16 +95,8 @@ efi_append_variable(efi_guid_t guid, const char *name, const uint8_t *data,
 			size_t data_size, uint32_t attributes)
 {
 	int rc;
-	if (!ops->append_variable) {
-		rc = generic_append_variable(guid, name, data, data_size,
-					     attributes);
-		if (rc < 0)
-			efi_error("generic_append_variable() failed");
-		else
-			efi_error_clear();
-		return rc;
-	}
-	rc = ops->append_variable(guid, name, data, data_size, attributes);
+	rc = efi_protect_append_variable(guid, name, data, data_size,
+					attributes, NULL, NULL);
 	if (rc < 0)
 		efi_error("ops->append_variable() failed");
 	else
@@ -112,12 +108,7 @@ int NONNULL(2) PUBLIC
 efi_del_variable(efi_guid_t guid, const char *name)
 {
 	int rc;
-	if (!ops->del_variable) {
-		efi_error("del_variable() is not implemented");
-		errno = ENOSYS;
-		return -1;
-	}
-	rc = ops->del_variable(guid, name);
+	rc = efi_protect_del_variable(guid, name, NULL, NULL);
 	if (rc < 0)
 		efi_error("ops->del_variable() failed");
 	else

@@ -1,0 +1,99 @@
+.TH EFI_VARIABLE_WRITE_PROTECT 3 "Tue Dec 3 2026"
+.SH NAME
+efi_variable_is_critical, efi_variable_is_critical_write,
+efi_variable_protect_add, efi_variable_protect_remove,
+efi_variable_protect_clear, efi_variable_set_confirm_callback,
+efi_variable_clear_confirm_callback, efi_variable_backup_create,
+efi_variable_backup_restore, efi_variable_rollback,
+efi_variable_backup_free, efi_set_variable_checked,
+efi_append_variable_checked, efi_del_variable_checked \-
+protect, confirm, and roll back critical UEFI variable writes
+.SH SYNOPSIS
+.nf
+.B #include <efivar/efivar.h>
+.sp
+\fBint efi_variable_is_critical(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB, uint32_t\fR \fIattributes\fR\fB);\fR
+\fBint efi_variable_is_critical_write(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB, uint32_t\fR \fIold_attributes\fR\fB,
+	uint32_t\fR \fInew_attributes\fR\fB);\fR
+\fBint efi_variable_protect_add(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB, uint32_t\fR \fIattribute_mask\fR\fB,
+	uint32_t\fR \fIattribute_value\fR\fB);\fR
+\fBint efi_variable_protect_remove(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB);\fR
+\fBint efi_variable_protect_clear(void);\fR
+\fBint efi_variable_set_confirm_callback(efi_variable_confirm_fn\fR \fIconfirm\fR\fB,
+	void *\fR\fIuserdata\fR\fB);\fR
+\fBvoid efi_variable_clear_confirm_callback(void);\fR
+\fBint efi_variable_backup_create(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB, efi_variable_backup_t **\fR\fIbackup\fR\fB);\fR
+\fBint efi_variable_backup_restore(efi_variable_backup_t *\fR\fIbackup\fR\fB);\fR
+\fBint efi_variable_rollback(efi_variable_backup_t *\fR\fIbackup\fR\fB);\fR
+\fBvoid efi_variable_backup_free(efi_variable_backup_t *\fR\fIbackup\fR\fB);\fR
+\fBint efi_set_variable_checked(efi_guid_t\fR \fIguid\fR\fB,
+	const char *\fR\fIname\fR\fB, const uint8_t *\fR\fIdata\fR\fB,
+	size_t\fR \fIdata_size\fR\fB, uint32_t\fR \fIattributes\fR\fB,
+	mode_t\fR \fImode\fR\fB, efi_variable_confirm_fn\fR \fIconfirm\fR\fB,
+	void *\fR\fIuserdata\fR\fB);\fR
+.fi
+.SH DESCRIPTION
+libefivar treats the following variables as critical:
+.IP \(bu 2
+Secure Boot keys and policy variables under the EFI security GUID
+(PK, KEK, db, dbx, dbt, dbr, and their Default variants);
+.IP \(bu 2
+Secure Boot mode and boot-order variables under the EFI global GUID
+(SecureBoot, SetupMode, CustomMode, AuditMode, DeployedMode, VendorKeys,
+BootOrder, BootNext, BootCurrent, Boot####, DriverOrder, Driver####,
+KeyOrder, Key####, SysPrepOrder, SysPrep####, and PlatformRecovery####).
+.PP
+Variables with authenticated write attributes are also critical, even if
+their names are not in the built-in list.
+.PP
+.BR efi_variable_protect_add ()
+adds a custom rule.  \fIname\fR is an exact name or may contain
+\fB*\fR (suffix wildcard), \fB?\fR (one character), or \fB#\fR (one
+hexadecimal digit).  If \fIattribute_mask\fR is non-zero, the rule only
+matches when
+.ti +4
+(\fIattributes\fR & \fIattribute_mask\fR) == \fIattribute_value\fR.
+.PP
+Writes, appends, and deletions of critical variables call the configured
+confirmation callback before changing firmware state.  A callback returns
+zero to allow the operation.  A non-zero return cancels it.  If
+\fBefi_variable_set_confirm_callback\fR() has not configured a callback,
+critical operations fail with \fBEPERM\fR.  Non-critical writes do not
+invoke the callback.
+.PP
+The existing
+.BR efi_set_variable (),
+.BR efi_append_variable (),
+and
+.BR efi_del_variable ()
+APIs enforce the same policy, so callers do not need to change existing
+write call sites.  The
+.BR efi_*_checked ()
+variants take an explicit callback for the current operation.
+.PP
+Before changing a critical variable, libefivar saves its data, attributes,
+and existence state.  If the firmware operation reports failure, libefivar
+restores the saved state automatically.
+.BR efi_variable_backup_create ()
+and
+.BR efi_variable_rollback ()
+provide an explicit snapshot and restore interface for callers that need
+to roll back after a successful write or after a later operation fails.
+Restores bypass confirmation because possession of the backup is the
+authorization to undo the change.
+.SH RETURN VALUE
+The classification and policy functions return one for a critical match,
+zero for no match, and a negative value on error.
+The modification, confirmation, backup, and rollback functions return zero
+on success and a negative value on error, with
+.IR errno (3)
+set.
+.SH SEE ALSO
+.BR efi_set_variable (3),
+.BR efi_append_variable (3),
+.BR efi_del_variable (3)

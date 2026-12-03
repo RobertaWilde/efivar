@@ -14,6 +14,7 @@ tests := $(patsubst %.c,%,$(wildcard test-*.c))
 
 test-dp_OBJECTS = $(LIBEFIVAR_OBJECTS)
 test-dp_LIBS = -lcrypto
+test-protect_OBJECTS = $(LIBEFIVAR_OBJECTS)
 
 $(tests) :: test-% : |
 

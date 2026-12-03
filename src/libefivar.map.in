@@ -169,4 +169,18 @@ LIBEFIVAR_1.39 {
 	global: efidp_make_ipv6;
 		efidp_make_uart;
 		efidp_make_uart_flow_control;
+		efi_append_variable_checked;
+		efi_del_variable_checked;
+		efi_set_variable_checked;
+		efi_variable_backup_create;
+		efi_variable_backup_free;
+		efi_variable_backup_restore;
+		efi_variable_clear_confirm_callback;
+		efi_variable_is_critical;
+		efi_variable_is_critical_write;
+		efi_variable_protect_add;
+		efi_variable_protect_clear;
+		efi_variable_protect_remove;
+		efi_variable_rollback;
+		efi_variable_set_confirm_callback;
 } LIBEFIVAR_1.38;

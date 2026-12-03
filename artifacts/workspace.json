@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid65647",
+  "B": "/home/dev/feedback/uid65647",
+  "sha": "ad39d0f70a1f7e6d832f0c5c0bba19f90738ec25",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "rhboot",
+    "repo": "efivar",
+    "sha": "ad39d0f70a1f7e6d832f0c5c0bba19f90738ec25"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "efivar",
+    "cloneUrl": "https://github.com/RobertaWilde/efivar.git"
+  },
+  "at": "2026-12-03T00:44:03.279Z"
+}

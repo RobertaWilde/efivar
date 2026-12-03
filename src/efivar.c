@@ -385,6 +385,67 @@ edit_variable(const char *guid_name, void *data, size_t data_size,
 	}
 }
 
+static int
+confirm_critical_write(efi_guid_t guid, const char *name,
+		       efi_variable_write_op_t operation,
+		       const uint8_t *old_data UNUSED, size_t old_data_size,
+		       uint32_t old_attributes,
+		       const uint8_t *new_data UNUSED, size_t new_data_size,
+		       uint32_t new_attributes, void *userdata)
+{
+	bool force = *(bool *)userdata;
+	const char *op;
+	char answer[16];
+
+	switch (operation) {
+	case EFI_VARIABLE_WRITE_SET:
+		op = "write";
+		break;
+	case EFI_VARIABLE_WRITE_APPEND:
+		op = "append to";
+		break;
+	case EFI_VARIABLE_WRITE_DELETE:
+		op = "delete";
+		break;
+	default:
+		op = "modify";
+		break;
+	}
+
+	if (force)
+		return 0;
+
+	fprintf(stderr,
+		"efivar: refusing to %s critical EFI variable "
+		GUID_FORMAT "-%s without confirmation\n",
+		op, GUID_FORMAT_ARGS(&guid), name);
+	fprintf(stderr,
+		"efivar: existing data: %zu bytes, attributes 0x%08x; "
+		"new data: %zu bytes, attributes 0x%08x\n",
+		old_data_size, old_attributes, new_data_size, new_attributes);
+	fprintf(stderr, "efivar: this may make the system unbootable. "
+		"Continue? [y/N] ");
+	fflush(stderr);
+
+	if (!isatty(STDIN_FILENO)) {
+		fprintf(stderr,
+			"efivar: refusing non-interactive critical write; "
+			"use --yes to override\n");
+		errno = EPERM;
+		return -1;
+	}
+
+	if (fgets(answer, sizeof (answer), stdin) == NULL) {
+		errno = ECANCELED;
+		return -1;
+	}
+	if (answer[0] == 'y' || answer[0] == 'Y')
+		return 0;
+
+	errno = ECANCELED;
+	return -1;
+}
+
 static void
 prepare_data(const char *filename, uint8_t **data, size_t *data_size)
 {
@@ -444,7 +505,8 @@ usage(int ret)
 		"  -e, --export=<file>               export variable to <file>\n"
 		"  -i, --import=<file>               import variable from <file>\n"
 		"  -L, --list-guids                  show internal guid list\n"
-		"  -w, --write                       write to variable specified by --name\n\n"
+		"  -w, --write                       write to variable specified by --name\n"
+		"  -y, --yes                         confirm writes to critical variables\n\n"
 		"Help options:\n"
 		"  -?, --help                        Show this help message\n"
 		"      --usage                       Display brief usage message\n",
@@ -464,17 +526,19 @@ int main(int argc, char *argv[])
 	char *outfile = NULL;
 	char *datafile = NULL;
 	bool dmpstore = false;
+	bool force = false;
 	int verbose = 0;
 	uint32_t attributes = EFI_VARIABLE_NON_VOLATILE
 			      | EFI_VARIABLE_BOOTSERVICE_ACCESS
 			      | EFI_VARIABLE_RUNTIME_ACCESS;
-	char *sopts = "aA:Dde:f:i:Llpn:vw?";
+	char *sopts = "aA:Dde:f:i:Llpn:vw?y";
 	struct option lopts[] = {
 		{"append", no_argument, 0, 'a'},
 		{"attributes", required_argument, 0, 'A'},
 		{"datafile", required_argument, 0, 'f'},
 		{"dmpstore", no_argument, 0, 'D'},
 		{"export", required_argument, 0, 'e'},
+		{"force", no_argument, 0, 'y'},
 		{"help", no_argument, 0, '?'},
 		{"import", required_argument, 0, 'i'},
 		{"list", no_argument, 0, 'l'},
@@ -485,6 +549,7 @@ int main(int argc, char *argv[])
 		{"usage", no_argument, 0, 0},
 		{"verbose", no_argument, 0, 'v'},
 		{"write", no_argument, 0, 'w'},
+		{"yes", no_argument, 0, 'y'},
 		{0, 0, 0, 0}
 	};
 
@@ -534,6 +599,9 @@ int main(int argc, char *argv[])
 			case 'w':
 				action |= ACTION_WRITE;
 				break;
+			case 'y':
+				force = true;
+				break;
 			case '?':
 				usage(EXIT_SUCCESS);
 				break;
@@ -545,6 +613,7 @@ int main(int argc, char *argv[])
 	}
 
 	efi_set_verbose(verbose, stderr);
+	efi_variable_set_confirm_callback(confirm_critical_write, &force);
 
 	if (guid_name && !outfile)
 		action |= ACTION_PRINT;

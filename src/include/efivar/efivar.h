@@ -30,6 +30,59 @@ extern "C" {
 #define EFI_VARIABLE_HAS_AUTH_HEADER	0x0000000100000000
 #define EFI_VARIABLE_HAS_SIGNATURE	0x0000000200000000
 
+typedef enum efi_variable_write_op {
+	EFI_VARIABLE_WRITE_SET = 0,
+	EFI_VARIABLE_WRITE_APPEND,
+	EFI_VARIABLE_WRITE_DELETE,
+} efi_variable_write_op_t;
+
+/*
+ * Confirmation callbacks return zero to allow the operation.  Any other
+ * value aborts the write; if the callback does not set errno, libefivar
+ * reports ECANCELED.
+ */
+typedef int (*efi_variable_confirm_fn)(
+	efi_guid_t guid,
+	const char *name,
+	efi_variable_write_op_t operation,
+	const uint8_t *old_data,
+	size_t old_data_size,
+	uint32_t old_attributes,
+	const uint8_t *new_data,
+	size_t new_data_size,
+	uint32_t new_attributes,
+	void *userdata);
+
+typedef struct efi_variable_backup efi_variable_backup_t;
+
+extern int efi_variable_is_critical(efi_guid_t guid, const char *name,
+				    uint32_t attributes)
+				__attribute__((__nonnull__ (2)));
+extern int efi_variable_is_critical_write(efi_guid_t guid, const char *name,
+					  uint32_t old_attributes,
+					  uint32_t new_attributes)
+				__attribute__((__nonnull__ (2)));
+extern int efi_variable_protect_add(efi_guid_t guid, const char *name,
+				    uint32_t attribute_mask,
+				    uint32_t attribute_value)
+				__attribute__((__nonnull__ (2)));
+extern int efi_variable_protect_remove(efi_guid_t guid, const char *name)
+				__attribute__((__nonnull__ (2)));
+extern int efi_variable_protect_clear(void);
+
+extern int efi_variable_set_confirm_callback(efi_variable_confirm_fn confirm,
+					     void *userdata);
+extern void efi_variable_clear_confirm_callback(void);
+
+extern int efi_variable_backup_create(efi_guid_t guid, const char *name,
+				      efi_variable_backup_t **backup)
+				__attribute__((__nonnull__ (2, 3)));
+extern int efi_variable_backup_restore(efi_variable_backup_t *backup)
+				__attribute__((__nonnull__ (1)));
+extern int efi_variable_rollback(efi_variable_backup_t *backup)
+				__attribute__((__nonnull__ (1)));
+extern void efi_variable_backup_free(efi_variable_backup_t *backup);
+
 extern int efi_variables_supported(void);
 extern int efi_get_variable_size(efi_guid_t guid, const char *name,
 				 size_t *size)
@@ -52,6 +105,22 @@ extern int efi_append_variable(efi_guid_t guid, const char *name,
 			       const uint8_t *data, size_t data_size,
 			       uint32_t attributes)
 			      __attribute__((__nonnull__ (2, 3)));
+extern int efi_set_variable_checked(efi_guid_t guid, const char *name,
+				    const uint8_t *data, size_t data_size,
+				    uint32_t attributes, mode_t mode,
+				    efi_variable_confirm_fn confirm,
+				    void *userdata)
+				__attribute__((__nonnull__ (2, 3)));
+extern int efi_append_variable_checked(efi_guid_t guid, const char *name,
+				       const uint8_t *data, size_t data_size,
+				       uint32_t attributes,
+				       efi_variable_confirm_fn confirm,
+				       void *userdata)
+				__attribute__((__nonnull__ (2, 3)));
+extern int efi_del_variable_checked(efi_guid_t guid, const char *name,
+				    efi_variable_confirm_fn confirm,
+				    void *userdata)
+				__attribute__((__nonnull__ (2)));
 extern int efi_get_next_variable_name(efi_guid_t **guid, char **name)
 			      __attribute__((__nonnull__ (1, 2)));
 extern int efi_chmod_variable(efi_guid_t guid, const char *name, mode_t mode)

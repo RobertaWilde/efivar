@@ -543,9 +543,9 @@ vars_set_variable(efi_guid_t guid, const char *name, const uint8_t *data,
 	len = rc;
 
 	if (!access(path, F_OK)) {
-		rc = efi_del_variable(guid, name);
+		rc = vars_del_variable(guid, name);
 		if (rc < 0) {
-			efi_error("efi_del_variable failed");
+			efi_error("vars_del_variable failed");
 			goto err;
 		}
 	}

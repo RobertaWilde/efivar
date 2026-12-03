@@ -28,6 +28,12 @@ You should probably not run "make a brick" *ever*, unless you're already
 reasonably sure it won't permanently corrupt your firmware.  This is not a
 joke.
 
+libefivar protects critical variables such as Secure Boot keys and boot
+order.  These writes require an `efi_variable_confirm_fn` callback and are
+rolled back automatically if the firmware operation fails.  The `efivar`
+command prompts for confirmation and accepts `--yes` for non-interactive
+use.  See `efi_variable_write_protect(3)` for the snapshot and rollback API.
+
 Contributing
 ============
 
